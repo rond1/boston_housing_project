@@ -1,10 +1,30 @@
 import torch.nn as nn
 
 
-class LinearRegression(nn.Module):
+class BostonHousingModel(nn.Module):
     def __init__(self, input_dim):
-        super(LinearRegression, self).__init__()
-        self.linear = nn.Linear(input_dim, 1)
+        super(BostonHousingModel, self).__init__()
+        self.network = nn.Sequential(
+            nn.Linear(input_dim, 64),
+            nn.BatchNorm1d(64),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+
+            nn.Linear(64, 128),
+            nn.BatchNorm1d(128),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+
+            nn.Linear(128, 64),
+            nn.BatchNorm1d(64),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+
+            nn.Linear(64, 32),
+            nn.BatchNorm1d(32),
+            nn.ReLU(),
+            nn.Linear(32, 1)
+        )
 
     def forward(self, x):
-        return self.linear(x)
+        return self.network(x)

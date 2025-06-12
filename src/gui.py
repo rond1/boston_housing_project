@@ -1,4 +1,5 @@
 import tkinter as tk
+import torch
 
 import requests
 from scipy.stats import goodness_of_fit
@@ -12,7 +13,8 @@ def get_USD():
     except:
         return 79
 
-def welcome_window():
+
+def welcome_window(model, scaler):
     root = tk.Tk()
     root.geometry("900x400")
     root.title("Прогнозирование цен на жильё")
@@ -30,7 +32,7 @@ def welcome_window():
     welcome_text.pack(pady=80)
 
     def on_start():
-        data_window(root)
+        data_window(root, model, scaler)
 
     start_button = tk.Button(
         root,
@@ -48,7 +50,8 @@ def welcome_window():
 
     root.mainloop()
 
-def data_window(root):
+
+def data_window(root, model, scaler):
     data_root = tk.Toplevel(root)
     data_root.title("Ввод данных")
     data_root.geometry("500x750")
@@ -82,12 +85,15 @@ def data_window(root):
         entry.pack(side='right', fill='x', expand=True)
         entries.append(entry)
 
-    def on_predict():
+    def on_predict(model, scaler):
         try:
             values = [float(e.get()) for e in entries]
-            print("Вы ввели:", values)
+            scaled_values = scaler.transform([values])
+            tensor = torch.FloatTensor(scaled_values)
+            with torch.no_grad():
+                predicted_price = model(tensor).item()
             data_root.destroy()
-            result_window(root, sum(values))#на этом моменте передать данные, произвести прогноз вместо sum(values)
+            result_window(root, predicted_price, model, scaler)
         except ValueError:
             error_label.config(text="Ошибка: введите корректные данные", fg ="#FF3333", font=("Arial", 14))
 
@@ -106,7 +112,7 @@ def data_window(root):
     error_label.pack()
 
 
-def result_window(root, predicted_price):
+def result_window(root, predicted_price, model, scaler):
     result_root = tk.Toplevel(root)
     result_root.title("Результат прогноза")
     result_root.geometry("600x400")
@@ -145,7 +151,7 @@ def result_window(root, predicted_price):
 
     def on_retry():
         result_root.destroy()
-        data_window(root)
+        data_window(root, model, scaler)
 
     retry_button = tk.Button(
         result_root,
@@ -158,7 +164,7 @@ def result_window(root, predicted_price):
     )
     retry_button.pack(pady=20)
 
-    exit_button = tk.Button(result_root, text="Выход", command=root.destroy,bg="#ff3333", fg="white", font=("Arial", 14), relief="flat")
+    exit_button = tk.Button(result_root, text="Выход", command=root.destroy, bg="#ff3333", fg="white", font=("Arial", 14), relief="flat")
     exit_button.pack(pady=10)
 
 
